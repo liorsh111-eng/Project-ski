@@ -3,39 +3,34 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function SignInScreen() {
+export default function ResortsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="light" />
 
       <View style={styles.content}>
-        <Text style={styles.title}>Sign In</Text>
-        <Text style={styles.subtitle}>Login to continue to SkiNav</Text>
+        <Text style={styles.title}>Search Resort</Text>
+        <Text style={styles.subtitle}>Choose a ski resort to download its map</Text>
 
         <TextInput
-          placeholder="Email"
+          placeholder="Search resort..."
           placeholderTextColor="#8FA8BC"
           style={styles.input}
-          autoCapitalize="none"
-          keyboardType="email-address"
+          defaultValue="Val Thorens"
         />
 
-        <TextInput
-          placeholder="Password"
-          placeholderTextColor="#8FA8BC"
-          secureTextEntry
-          style={styles.input}
-        />
+        <View style={styles.card}>
+          <Text style={styles.cardLabel}>Available resort</Text>
+          <Text style={styles.cardTitle}>Val Thorens</Text>
+          <Text style={styles.cardText}>France</Text>
+          <Text style={styles.cardText}>First map is free</Text>
+        </View>
 
         <TouchableOpacity
           style={styles.button}
-          onPress={() => router.push('/resorts')}
+          onPress={() => router.push('/map' as any)}
         >
-          <Text style={styles.buttonText}>Sign In</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity>
-          <Text style={styles.linkText}>Create a new account</Text>
+          <Text style={styles.buttonText}>Download Map</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -49,11 +44,11 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
     padding: 24,
+    justifyContent: 'center',
   },
   title: {
-    fontSize: 36,
+    fontSize: 34,
     fontWeight: '700',
     color: '#FFFFFF',
     marginBottom: 8,
@@ -61,7 +56,7 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 16,
     color: '#C7D6E5',
-    marginBottom: 32,
+    marginBottom: 28,
   },
   input: {
     backgroundColor: '#163246',
@@ -69,25 +64,40 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 14,
-    marginBottom: 16,
+    marginBottom: 20,
     fontSize: 16,
+  },
+  card: {
+    backgroundColor: '#163246',
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 24,
+  },
+  cardLabel: {
+    fontSize: 14,
+    color: '#8FB3CC',
+    marginBottom: 8,
+  },
+  cardTitle: {
+    fontSize: 24,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  cardText: {
+    fontSize: 16,
+    color: '#DDEAF5',
+    marginBottom: 4,
   },
   button: {
     backgroundColor: '#4DA8FF',
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 20,
   },
   buttonText: {
     color: '#062033',
     fontSize: 18,
     fontWeight: '700',
-  },
-  linkText: {
-    color: '#9DCAFF',
-    textAlign: 'center',
-    fontSize: 15,
   },
 });

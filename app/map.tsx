@@ -6,23 +6,39 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { destinations } from './data/destinations';
-import { routesByDestination } from './data/routes';
-import { DestinationKey, StepItem } from './types/navigation';
-type UserLocation = {
+type DestinationKey = 'peclet' | 'folie' | 'summit';
+
+type RoutePoint = {
   latitude: number;
   longitude: number;
+};
+
+type StepItem = {
+  id: number;
+  title: string;
+  text: string;
+};
+
+type DestinationItem = {
+  key: DestinationKey;
+  title: string;
+  description: string;
+  coordinate: RoutePoint;
+};
+
+type SkiRun = {
+  id: string;
+  color: 'green' | 'blue' | 'red';
+  coordinates: RoutePoint[];
 };
 
 export default function MapScreen() {
   const { destination } = useLocalSearchParams<{ destination?: string }>();
 
-  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const [selectedKey, setSelectedKey] = useState<DestinationKey>('peclet');
   const [loading, setLoading] = useState(true);
   const [permissionDenied, setPermissionDenied] = useState(false);
-  const [selectedKey, setSelectedKey] = useState<DestinationKey>('peclet');
   const [activeStepIndex, setActiveStepIndex] = useState(1);
-  const [showSteps, setShowSteps] = useState(true);
 
   useEffect(() => {
     if (destination === 'peclet' || destination === 'folie' || destination === 'summit') {
@@ -45,17 +61,12 @@ export default function MapScreen() {
           return;
         }
 
-        const location = await Location.getCurrentPositionAsync({
+        await Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.High,
         });
 
-        setUserLocation({
-          latitude: location.coords.latitude,
-          longitude: location.coords.longitude,
-        });
+        setLoading(false);
       } catch (error) {
-        console.log('Location error:', error);
-      } finally {
         setLoading(false);
       }
     };
@@ -63,26 +74,120 @@ export default function MapScreen() {
     getLocation();
   }, []);
 
+  const destinations: DestinationItem[] = [
+    {
+      key: 'peclet',
+      title: 'Péclet Funitel',
+      description: 'Main lift access',
+      coordinate: { latitude: 45.2998, longitude: 6.5799 },
+    },
+    {
+      key: 'folie',
+      title: 'La Folie Douce',
+      description: 'Restaurant / après-ski',
+      coordinate: { latitude: 45.2968, longitude: 6.5809 },
+    },
+    {
+      key: 'summit',
+      title: 'VT Summit Area',
+      description: 'Upper ski area point',
+      coordinate: { latitude: 45.3041, longitude: 6.5848 },
+    },
+  ];
+
+  const skiRuns: SkiRun[] = [
+    {
+      id: 'run-blue',
+      color: 'blue',
+      coordinates: [
+        { latitude: 45.3041, longitude: 6.5848 },
+        { latitude: 45.3025, longitude: 6.5838 },
+        { latitude: 45.3009, longitude: 6.5826 },
+        { latitude: 45.2996, longitude: 6.5810 },
+      ],
+    },
+    {
+      id: 'run-green',
+      color: 'green',
+      coordinates: [
+        { latitude: 45.2998, longitude: 6.5799 },
+        { latitude: 45.2988, longitude: 6.5804 },
+        { latitude: 45.2978, longitude: 6.5807 },
+        { latitude: 45.2968, longitude: 6.5809 },
+      ],
+    },
+    {
+      id: 'run-red',
+      color: 'red',
+      coordinates: [
+        { latitude: 45.3041, longitude: 6.5848 },
+        { latitude: 45.3031, longitude: 6.5840 },
+        { latitude: 45.3020, longitude: 6.5830 },
+        { latitude: 45.3008, longitude: 6.5818 },
+      ],
+    },
+  ];
+
   const routeData = useMemo(() => {
-    return routesByDestination[selectedKey];
+    const routes: Record<
+      DestinationKey,
+      {
+        title: string;
+        coordinates: RoutePoint[];
+        steps: StepItem[];
+      }
+    > = {
+      peclet: {
+        title: 'Route to Péclet Funitel',
+        coordinates: [
+          { latitude: 45.3041, longitude: 6.5848 },
+          { latitude: 45.3024, longitude: 6.5839 },
+          { latitude: 45.3008, longitude: 6.5828 },
+          { latitude: 45.2998, longitude: 6.5799 },
+        ],
+        steps: [
+          { id: 1, title: 'Start from current location', text: 'Confirm your position on the map' },
+          { id: 2, title: 'Ski on Blue Run 12', text: 'Follow the blue piste downhill' },
+          { id: 3, title: 'Take Chairlift Cairn', text: 'Go up toward the lift area' },
+          { id: 4, title: 'Arrive at Péclet Funitel', text: 'Destination reached' },
+        ],
+      },
+      folie: {
+        title: 'Route to La Folie Douce',
+        coordinates: [
+          { latitude: 45.2998, longitude: 6.5799 },
+          { latitude: 45.2988, longitude: 6.5804 },
+          { latitude: 45.2978, longitude: 6.5807 },
+          { latitude: 45.2968, longitude: 6.5809 },
+        ],
+        steps: [
+          { id: 1, title: 'Start from current location', text: 'Confirm your position on the map' },
+          { id: 2, title: 'Ski on Green Village', text: 'Take the easier connecting run' },
+          { id: 3, title: 'Enter restaurant zone', text: 'Follow the access signs' },
+          { id: 4, title: 'Arrive at La Folie Douce', text: 'Destination reached' },
+        ],
+      },
+      summit: {
+        title: 'Route to VT Summit Area',
+        coordinates: [
+          { latitude: 45.3002, longitude: 6.5809 },
+          { latitude: 45.3015, longitude: 6.5820 },
+          { latitude: 45.3028, longitude: 6.5834 },
+          { latitude: 45.3041, longitude: 6.5848 },
+        ],
+        steps: [
+          { id: 1, title: 'Start from current location', text: 'Confirm your position on the map' },
+          { id: 2, title: 'Ski on Red Glacier', text: 'Follow the steeper route uphill area' },
+          { id: 3, title: 'Take Summit Express', text: 'Ride the gondola to the upper section' },
+          { id: 4, title: 'Arrive at VT Summit Area', text: 'Destination reached' },
+        ],
+      },
+    };
+
+    return routes[selectedKey];
   }, [selectedKey]);
 
   const selectedDestination = destinations.find((item) => item.key === selectedKey);
-
-  const initialRegion = userLocation
-    ? {
-        latitude: userLocation.latitude,
-        longitude: userLocation.longitude,
-        latitudeDelta: 0.01,
-        longitudeDelta: 0.01,
-      }
-    : {
-        latitude: 45.2977,
-        longitude: 6.5832,
-        latitudeDelta: 0.04,
-        longitudeDelta: 0.04,
-      };
-
   const currentStep = routeData.steps[activeStepIndex - 1] ?? null;
   const isFinished = activeStepIndex > routeData.steps.length;
 
@@ -92,65 +197,47 @@ export default function MapScreen() {
     }
   };
 
-  const resetSteps = () => {
-    setActiveStepIndex(1);
+  const initialRegion = {
+    latitude: 45.3003,
+    longitude: 6.5822,
+    latitudeDelta: 0.018,
+    longitudeDelta: 0.018,
   };
 
-  const renderStep = (step: StepItem, index: number) => {
-    const stepNumber = index + 1;
-    const isDone = stepNumber < activeStepIndex;
-    const isActive = stepNumber === activeStepIndex;
-
-    if (isDone) {
-      return (
-        <View key={step.id} style={styles.stepDone}>
-          <Text style={styles.check}>✓</Text>
-          <View style={styles.stepTextWrap}>
-            <Text style={styles.stepTitle}>{step.title}</Text>
-            <Text style={styles.stepText}>{step.text}</Text>
-          </View>
-        </View>
-      );
-    }
-
-    if (isActive) {
-      return (
-        <View key={step.id} style={styles.stepActive}>
-          <Text style={styles.stepNumber}>{stepNumber}</Text>
-          <View style={styles.stepTextWrap}>
-            <Text style={styles.stepTitle}>{step.title}</Text>
-            <Text style={styles.stepText}>{step.text}</Text>
-          </View>
-        </View>
-      );
-    }
-
-    return (
-      <View key={step.id} style={styles.step}>
-        <Text style={styles.stepNumberMuted}>{stepNumber}</Text>
-        <View style={styles.stepTextWrap}>
-          <Text style={styles.stepTitle}>{step.title}</Text>
-          <Text style={styles.stepText}>{step.text}</Text>
-        </View>
-      </View>
-    );
+  const getRunColor = (color: SkiRun['color']) => {
+    if (color === 'green') return '#45D483';
+    if (color === 'blue') return '#4DA8FF';
+    return '#FF5A5F';
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="light" />
 
-      <View style={styles.header}>
-        <Text style={styles.title}>Val Thorens Map</Text>
-        <Text style={styles.subtitle}>{routeData.title}</Text>
-      </View>
+      <Text style={styles.title}>Val Thorens Ski Area</Text>
+      <Text style={styles.subtitle}>{routeData.title}</Text>
 
       <View style={styles.mapContainer}>
-        <MapView style={styles.map} initialRegion={initialRegion} showsUserLocation>
-          <Marker
-            coordinate={{ latitude: 45.2977, longitude: 6.5832 }}
-            title="Val Thorens"
-            description="Demo base point"
+        <MapView
+          style={styles.map}
+          initialRegion={initialRegion}
+          showsUserLocation
+          mapType="terrain"
+          showsCompass={false}
+        >
+          {skiRuns.map((run) => (
+            <Polyline
+              key={run.id}
+              coordinates={run.coordinates}
+              strokeWidth={3}
+              strokeColor={getRunColor(run.color)}
+            />
+          ))}
+
+          <Polyline
+            coordinates={routeData.coordinates}
+            strokeWidth={6}
+            strokeColor="#00E0FF"
           />
 
           {destinations.map((item) => (
@@ -163,92 +250,51 @@ export default function MapScreen() {
               onPress={() => setSelectedKey(item.key)}
             />
           ))}
-
-          <Polyline
-            coordinates={routeData.coordinates}
-            strokeWidth={4}
-            strokeColor="#4DA8FF"
-          />
         </MapView>
       </View>
 
       <View style={styles.panel}>
         {loading ? (
-          <View style={styles.centerRow}>
+          <View style={styles.infoBox}>
             <ActivityIndicator />
-            <Text style={styles.panelText}> Getting your location...</Text>
+            <Text style={styles.infoText}> Loading location...</Text>
           </View>
         ) : permissionDenied ? (
-          <Text style={styles.panelText}>Location permission was denied.</Text>
-        ) : userLocation ? (
-          <>
-            <Text style={styles.panelTitle}>Your location is active</Text>
-            <Text style={styles.panelText}>
-              Latitude: {userLocation.latitude.toFixed(5)}
-              {'\n'}
-              Longitude: {userLocation.longitude.toFixed(5)}
-            </Text>
-          </>
-        ) : (
-          <Text style={styles.panelText}>Could not get your location.</Text>
-        )}
+          <View style={styles.infoBox}>
+            <Text style={styles.infoText}>Location permission was denied.</Text>
+          </View>
+        ) : null}
 
         {selectedDestination ? (
-          <View style={styles.destinationBox}>
-            <Text style={styles.destinationLabel}>Selected destination</Text>
-            <Text style={styles.destinationTitle}>{selectedDestination.title}</Text>
-            <Text style={styles.destinationText}>{selectedDestination.description}</Text>
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>Selected destination</Text>
+            <Text style={styles.cardTitle}>{selectedDestination.title}</Text>
+            <Text style={styles.cardText}>{selectedDestination.description}</Text>
           </View>
         ) : null}
 
         {!isFinished && currentStep ? (
-          <View style={styles.currentStepBox}>
-            <Text style={styles.currentStepLabel}>Current step</Text>
-            <Text style={styles.currentStepTitle}>{currentStep.title}</Text>
-            <Text style={styles.currentStepText}>{currentStep.text}</Text>
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>Current step</Text>
+            <Text style={styles.cardTitle}>{currentStep.title}</Text>
+            <Text style={styles.cardText}>{currentStep.text}</Text>
           </View>
         ) : (
-          <View style={styles.finishedBox}>
-            <Text style={styles.finishedText}>Navigation complete</Text>
+          <View style={styles.doneCard}>
+            <Text style={styles.doneText}>Navigation complete</Text>
           </View>
         )}
 
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() => setShowSteps((prev) => !prev)}
-        >
-          <Text style={styles.buttonText}>
-            {showSteps ? 'Hide Steps' : 'Show Steps'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          onPress={nextStep}
-        >
-          <Text style={styles.secondaryButtonText}>Next Step</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          onPress={resetSteps}
-        >
-          <Text style={styles.secondaryButtonText}>Reset Steps</Text>
+        <TouchableOpacity style={styles.button} onPress={nextStep}>
+          <Text style={styles.buttonText}>Next Step</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.secondaryButton}
           onPress={() => router.push('/destination')}
         >
-          <Text style={styles.secondaryButtonText}>Choose Destination Screen</Text>
+          <Text style={styles.secondaryButtonText}>Choose Another Destination</Text>
         </TouchableOpacity>
-
-        {showSteps ? (
-          <View style={styles.stepsWrap}>
-            <Text style={styles.stepsTitle}>Route Steps</Text>
-            {routeData.steps.map(renderStep)}
-          </View>
-        ) : null}
       </View>
     </SafeAreaView>
   );
@@ -258,107 +304,74 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0B1E2D',
-    padding: 20,
-  },
-  header: {
-    marginTop: 10,
-    marginBottom: 20,
+    padding: 16,
   },
   title: {
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: '700',
     color: '#FFFFFF',
+    marginTop: 8,
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 15,
     color: '#C7D6E5',
-    marginTop: 6,
+    marginTop: 4,
+    marginBottom: 12,
   },
   mapContainer: {
-    flex: 1,
-    borderRadius: 24,
+    height: '42%',
+    borderRadius: 22,
     overflow: 'hidden',
-    marginBottom: 20,
+    marginBottom: 14,
   },
   map: {
     flex: 1,
   },
   panel: {
+    flex: 1,
     backgroundColor: '#163246',
-    borderRadius: 20,
-    padding: 20,
+    borderRadius: 22,
+    padding: 18,
   },
-  panelTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 8,
+  infoBox: {
+    marginBottom: 12,
   },
-  panelText: {
-    fontSize: 15,
+  infoText: {
     color: '#DDEAF5',
-    marginBottom: 16,
+    fontSize: 14,
   },
-  centerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  destinationBox: {
+  card: {
     backgroundColor: '#214761',
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 16,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 14,
     borderWidth: 1,
     borderColor: '#4DA8FF',
   },
-  destinationLabel: {
+  cardLabel: {
     fontSize: 13,
     color: '#9FCCF5',
-    marginBottom: 4,
+    marginBottom: 6,
   },
-  destinationTitle: {
+  cardTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: '#FFFFFF',
     marginBottom: 4,
   },
-  destinationText: {
+  cardText: {
     fontSize: 14,
     color: '#DDEAF5',
   },
-  currentStepBox: {
-    backgroundColor: '#214761',
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#4DA8FF',
-  },
-  currentStepLabel: {
-    fontSize: 13,
-    color: '#9FCCF5',
-    marginBottom: 4,
-  },
-  currentStepTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 4,
-  },
-  currentStepText: {
-    fontSize: 14,
-    color: '#DDEAF5',
-  },
-  finishedBox: {
+  doneCard: {
     backgroundColor: '#123B2A',
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 16,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 14,
     borderWidth: 1,
     borderColor: '#45D483',
   },
-  finishedText: {
+  doneText: {
     color: '#B9F2D0',
     fontWeight: '700',
     textAlign: 'center',
@@ -382,97 +395,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#35556D',
-    marginBottom: 10,
   },
   secondaryButtonText: {
     color: '#DDEAF5',
     fontSize: 16,
     fontWeight: '600',
-  },
-  stepsWrap: {
-    marginTop: 8,
-  },
-  stepsTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 12,
-  },
-  step: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#1B3A4F',
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 10,
-  },
-  stepActive: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#214761',
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#4DA8FF',
-  },
-  stepDone: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#163246',
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#45D483',
-  },
-  check: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    backgroundColor: '#45D483',
-    color: '#062033',
-    fontWeight: '700',
-    marginRight: 12,
-    overflow: 'hidden',
-  },
-  stepNumber: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    backgroundColor: '#4DA8FF',
-    color: '#062033',
-    fontWeight: '700',
-    marginRight: 12,
-    overflow: 'hidden',
-  },
-  stepNumberMuted: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    backgroundColor: '#406178',
-    color: '#DDEAF5',
-    fontWeight: '700',
-    marginRight: 12,
-    overflow: 'hidden',
-  },
-  stepTextWrap: {
-    flex: 1,
-  },
-  stepTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 4,
-  },
-  stepText: {
-    fontSize: 13,
-    color: '#C7D6E5',
   },
 });
